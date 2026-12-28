@@ -1,0 +1,30 @@
+Retail_sales Questions
+
+1. Display all columns from DIM_PRODUCT.
+2. Show products in the Electronics category with a unit price below $100.
+
+3. Show each sale’s transaction ID, product name, store name, and sales amount.
+4. Show each sale’s date, product category, store region, and customer segment.
+5. Show each product’s name and total units sold, including products with no sales.
+6. Show each customer’s ID, loyalty tier, and total spending.
+7. Find sales made at stores in Texas. Show product name, quantity, and sales amount.
+8. Show each store’s name, city, and total sales.
+9. Show each product’s name and the number of distinct transactions it appeared in.
+10. Find transactions containing more than one product.
+
+11. Calculate total revenue, total profit, and total units sold.
+12. Calculate revenue for each product category.
+13. Show product categories with more than 100 units sold.
+14. Find the average and highest sales amount for each sales channel.
+15. Calculate monthly revenue and profit.
+16. Show total sales and profit for each store and sales channel.
+17. Find product categories with average profit greater than $20 per sales line.
+18. Show customers who have made more than five purchases.
+19. Find stores with total revenue greater than $10,000.
+20. Show each product’s total units sold and keep products with at least 50 units sold.
+21. Calculate revenue by region and month.
+22. Show loyalty tiers with an average transaction value above $100.
+
+23. Rank products by total revenue, highest first.
+24. Combine store cities and customer cities into one list, keeping duplicates with UNION ALL.
+25. Use a CTE to calculate revenue per store, then show stores whose revenue is above the average store revenue.

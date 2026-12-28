@@ -1,0 +1,217 @@
+USE SCHEMA ANALYTICS;
+---Q1
+select * 
+from dim_product;
+---Q2
+select *
+from dim_product
+where category = 'Electronics'
+and unit_price < 100;
+---Q3
+select f.transaction_id,
+f.sales_amount,
+p.product_name,
+s.store_name
+from fact_retail_sales f
+join dim_product p
+on f.product_key=p.product_key
+join dim_store s 
+on f.store_key = s.store_key;
+---Q4
+select p.category,
+s.Region,
+c.customer_segment,
+d.full_date
+from fact_retail_sales f
+join dim_product p
+on f.product_key=p.product_key
+join dim_store s 
+on f.store_key=s.store_key
+join dim_customer c 
+on f.customer_key=c.customer_key
+join dim_date d 
+on f.date_key=d.date_key;
+---Q5
+SELECT
+    p.product_name,
+   SUM(f.quantity) AS total_units_sold
+FROM DIM_PRODUCT p
+LEFT JOIN FACT_RETAIL_SALES f
+    ON p.product_key = f.product_key
+    GROUP BY p.product_name
+ORDER BY total_units_sold DESC;
+---Q6
+select c.customer_id,
+c.loyalty_tier,
+sum(f.sales_amount) as total_spending
+from dim_customer c  
+ join fact_retail_sales f 
+on f.customer_key = c. customer_key
+group by c.customer_id, c.loyalty_tier;
+---Q7
+select p. product_name,
+f.quantity,
+f.sales_amount,
+s. state,
+s.store_name
+from fact_retail_sales f 
+ join dim_product p 
+on f.product_key=p.product_key
+join dim_store s 
+on f.store_key=s.store_key
+where s.state = 'TX';
+---Q8
+select s.store_name,
+s.city,
+sum(f.sales_amount) as total_sales
+from fact_retail_sales f 
+join dim_store s 
+on f.store_key=s.store_key
+group by s.store_name,s.city;
+---Q9
+select p.product_name,
+count(distinct f.transaction_id) as transaction_count
+from dim_product p 
+left join fact_retail_sales f 
+on p.product_key=f.product_key
+group by p. product_name;
+---Q10
+select transaction_id,
+count(distinct product_key) as product_count
+from fact_retail_sales
+group by transaction_id
+HAVING count(distinct product_key) >1;
+---Q11
+select sum(sales_amount) as total_revenue,
+sum(profit_amount) as total_profit,
+sum(quantity) as total_units_sold
+from fact_retail_sales;
+---Q12
+select  p.category,
+sum( f.sales_amount)as revenue
+from fact_retail_sales f 
+join dim_product p 
+on f.product_key=p.product_key
+group by p.category;
+---Q13
+select  p.category,
+sum( f.quantity)as total_units
+from fact_retail_sales f 
+join dim_product p 
+on f.product_key=p.product_key
+group by p.category
+having sum( f.quantity) >100;
+---Q14
+select max(sales_amount) as high_sales,
+avg (sales_amount) as avg_sales,
+channel
+from fact_retail_sales
+group by channel;
+---Q15
+ SELECT d.year, d.month,
+       SUM(f.sales_amount) AS total_revenue,
+       SUM(f.profit_amount) AS total_profit
+FROM FACT_RETAIL_SALES f
+JOIN DIM_DATE d
+ON f.date_key = d.date_key
+GROUP BY d.year, d.month
+ORDER BY d.year, d.month;
+---Q16
+SELECT s.store_name, f.channel,
+       SUM(f.sales_amount) AS total_sales,
+       SUM(f.profit_amount) AS total_profit
+FROM FACT_RETAIL_SALES f
+JOIN DIM_STORE s
+ON f.store_key = s.store_key
+GROUP BY s.store_name, f.channel;
+---Q17
+SELECT p.category,
+       AVG(f.profit_amount) AS average_profit
+FROM FACT_RETAIL_SALES f
+JOIN DIM_PRODUCT p 
+ON f.product_key = p.product_key
+GROUP BY p.category
+HAVING AVG(f.profit_amount) > 20;
+---Q18
+SELECT c.customer_id,
+       COUNT(DISTINCT f.transaction_id) AS purchase_count
+FROM FACT_RETAIL_SALES f
+ JOIN DIM_CUSTOMER c
+ON f.customer_key = c.customer_key
+GROUP BY c.customer_id
+HAVING COUNT(DISTINCT f.transaction_id) >5;
+---19
+SELECT s.store_name,
+       SUM(f.sales_amount) AS total_revenue
+FROM FACT_RETAIL_SALES f
+JOIN DIM_STORE s 
+ON f.store_key = s.store_key
+GROUP BY s.store_name
+HAVING SUM(f.sales_amount) > 10000;
+---Q20
+SELECT p.product_name,
+       SUM(f.quantity) AS units_sold
+FROM FACT_RETAIL_SALES f
+JOIN DIM_PRODUCT p 
+ON f.product_key = p.product_key
+GROUP BY p.product_name
+HAVING SUM(f.quantity) >= 50;
+---Q21
+SELECT s.region, d.year, d.month,
+       SUM(f.sales_amount) AS total_revenue
+FROM FACT_RETAIL_SALES f
+JOIN DIM_STORE s 
+ON f.store_key = s.store_key
+JOIN DIM_DATE d
+ON f.date_key = d.date_key
+GROUP BY s.region, d.year, d.month
+ORDER BY s.region, d.year, d.month;
+---Q22
+WITH transaction_totals AS (
+    SELECT transaction_id, customer_key,
+           SUM(sales_amount) AS transaction_value
+    FROM FACT_RETAIL_SALES
+    GROUP BY transaction_id, customer_key
+)
+SELECT c.loyalty_tier,
+       AVG(t.transaction_value) AS average_transaction
+FROM transaction_totals t
+JOIN DIM_CUSTOMER c ON t.customer_key = c.customer_key
+GROUP BY c.loyalty_tier
+HAVING AVG(t.transaction_value) > 100;
+
+---Q23
+WITH product_sales AS (
+    SELECT p.product_name,
+           SUM(f.sales_amount) AS total_revenue
+    FROM FACT_RETAIL_SALES f
+    JOIN DIM_PRODUCT p ON f.product_key = p.product_key
+    GROUP BY p.product_name
+)
+SELECT product_name, total_revenue,
+       DENSE_RANK() OVER (ORDER BY total_revenue DESC) AS sales_rank
+FROM product_sales
+ORDER BY sales_rank;
+---Q24
+SELECT city FROM DIM_STORE
+UNION ALL
+SELECT city FROM DIM_CUSTOMER;
+---Q25
+WITH store_sales AS (
+    SELECT s.store_key, s.store_name,
+           NVL(SUM(f.sales_amount), 0) AS total_revenue
+    FROM DIM_STORE s
+    LEFT JOIN FACT_RETAIL_SALES f
+        ON s.store_key = f.store_key
+    GROUP BY s.store_key, s.store_name
+)
+SELECT store_name, total_revenue
+FROM store_sales
+WHERE total_revenue > (
+    SELECT AVG(total_revenue)
+    FROM store_sales
+);
+---Q26
+SELECT * FROM FACT_RETAIL_SALES
+WHERE channel = 'Online' AND payment_method = 'Credit Card';
+

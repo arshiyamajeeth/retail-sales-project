@@ -1,0 +1,130 @@
+-- DIM_DATE: 365 dates in 2026
+INSERT INTO DIM_DATE
+WITH dates AS (
+    SELECT DATEADD(day, SEQ4(), '2026-01-01'::DATE) AS full_date
+    FROM TABLE(GENERATOR(ROWCOUNT => 365))
+)
+SELECT
+    TO_NUMBER(TO_CHAR(full_date, 'YYYYMMDD')),
+    full_date,
+    DAY(full_date),
+    MONTH(full_date),
+    MONTHNAME(full_date),
+    QUARTER(full_date),
+    YEAR(full_date),
+    DAYOFWEEKISO(full_date),
+    DAYNAME(full_date),
+    DAYOFWEEKISO(full_date) IN (6, 7)
+FROM dates;
+
+-- DIM_PRODUCT
+INSERT INTO DIM_PRODUCT VALUES
+(1,'SKU-2001','Wireless Mouse','Electronics','Accessories','Northstar Tech',24.99,11.50),
+(2,'SKU-2002','USB-C Hub','Electronics','Accessories','Northstar Tech',49.99,25.00),
+(3,'SKU-2003','Laptop Stand','Electronics','Ergonomics','Apex Supply',39.99,18.00),
+(4,'SKU-2004','Mechanical Keyboard','Electronics','Accessories','KeyWorks',89.99,48.00),
+(5,'SKU-2005','Desk Lamp','Home Office','Lighting','BrightHome',34.99,15.00),
+(6,'SKU-2006','Office Chair','Furniture','Seating','Apex Supply',219.99,130.00),
+(7,'SKU-2007','Notebook Set','Stationery','Paper','PaperTrail',12.99,4.25),
+(8,'SKU-2008','Gel Pen Pack','Stationery','Writing','PaperTrail',8.99,2.75),
+(9,'SKU-2009','Monitor 27-inch','Electronics','Displays','Northstar Tech',279.99,185.00),
+(10,'SKU-2010','Webcam HD','Electronics','Accessories','VisionPro',59.99,30.00),
+(11,'SKU-2011','Water Bottle','Lifestyle','Drinkware','Everyday Goods',19.99,7.50),
+(12,'SKU-2012','Backpack','Lifestyle','Bags','Everyday Goods',54.99,26.00);
+
+-- DIM_STORE
+INSERT INTO DIM_STORE VALUES
+(1,'STR-001','Chicago Downtown','Chicago','IL','Midwest','Urban'),
+(2,'STR-002','Reno Marketplace','Reno','NV','West','Suburban'),
+(3,'STR-003','Newark Center','Newark','NJ','Northeast','Urban'),
+(4,'STR-004','Austin Plaza','Austin','TX','South','Suburban'),
+(5,'STR-005','Seattle North','Seattle','WA','West','Urban');
+
+-- DIM_CUSTOMER: 500 synthetic customers
+INSERT INTO DIM_CUSTOMER
+SELECT
+    SEQ4() + 1,
+    'CUST-' || LPAD(SEQ4() + 1, 5, '0'),
+    CASE MOD(SEQ4(), 3)
+        WHEN 0 THEN 'New'
+        WHEN 1 THEN 'Returning'
+        ELSE 'Business'
+    END,
+    CASE MOD(SEQ4(), 4)
+        WHEN 0 THEN 'Bronze'
+        WHEN 1 THEN 'Silver'
+        WHEN 2 THEN 'Gold'
+        ELSE 'None'
+    END,
+    CASE MOD(SEQ4(), 5)
+        WHEN 0 THEN 'Chicago'
+        WHEN 1 THEN 'Reno'
+        WHEN 2 THEN 'Newark'
+        WHEN 3 THEN 'Austin'
+        ELSE 'Seattle'
+    END,
+    CASE MOD(SEQ4(), 5)
+        WHEN 0 THEN 'IL'
+        WHEN 1 THEN 'NV'
+        WHEN 2 THEN 'NJ'
+        WHEN 3 THEN 'TX'
+        ELSE 'WA'
+    END
+FROM TABLE(GENERATOR(ROWCOUNT => 500));
+
+-- FACT_RETAIL_SALES: 2,000 synthetic sales lines
+INSERT INTO FACT_RETAIL_SALES
+WITH generated AS (
+    SELECT
+        SEQ4() + 1 AS n,
+        MOD(SEQ4() * 7 + FLOOR(SEQ4() / 11), 12) + 1 AS product_key,
+        MOD(SEQ4() * 5 + FLOOR(SEQ4() / 17), 5) + 1 AS store_key,
+        MOD(SEQ4() * 13 + FLOOR(SEQ4() / 9), 365) AS date_offset,
+        MOD(SEQ4() * 3, 500) + 1 AS customer_key,
+        UNIFORM(1, 6, RANDOM()) AS quantity,
+        UNIFORM(0, 16, RANDOM()) AS discount_percent,
+        MOD(SEQ4(), 3) AS channel_code,
+        MOD(SEQ4(), 4) AS payment_code
+    FROM TABLE(GENERATOR(ROWCOUNT => 2000))
+),
+sale_details AS (
+    SELECT
+        *,
+        CASE channel_code
+            WHEN 0 THEN 'In-Store'
+            WHEN 1 THEN 'Online'
+            ELSE 'Pickup'
+        END AS channel,
+        CASE payment_code
+            WHEN 0 THEN 'Credit Card'
+            WHEN 1 THEN 'Debit Card'
+            WHEN 2 THEN 'Cash'
+            ELSE 'Digital Wallet'
+        END AS payment_method
+    FROM generated
+),
+amounts AS (
+    SELECT
+        s.*,
+        p.unit_price,
+        p.unit_cost,
+        ROUND(p.unit_price * s.quantity * s.discount_percent / 100, 2) AS discount_amount
+    FROM sale_details s
+    JOIN DIM_PRODUCT p ON s.product_key = p.product_key
+)
+SELECT
+    'LINE-' || LPAD(n, 6, '0'),
+    'TXN-' || LPAD(n, 6, '0'),
+    TO_NUMBER(TO_CHAR(DATEADD(day, date_offset, '2026-01-01'::DATE), 'YYYYMMDD')),
+    product_key,
+    store_key,
+    customer_key,
+    channel,
+    payment_method,
+    quantity,
+    unit_price,
+    discount_amount,
+    ROUND(quantity * unit_price - discount_amount, 2),
+    ROUND(quantity * unit_cost, 2),
+    ROUND(quantity * unit_price - discount_amount - quantity * unit_cost, 2)
+FROM amounts;
